@@ -9,13 +9,17 @@
     var p = { id: t.id, obraId: t.obraId, obra: t.obra };
     TEXTOS.forEach(function (c) { p[c] = String(t[c] || "").trim(); });
     NUMEROS.forEach(function (c) { p[c] = V.lerDinheiro(t[c]); });
-    p.parcelas = (t.parcelas || []).map(function (x) { return { mes: x.mes, valor: V.lerDinheiro(x.texto) }; });
+    p.parcelas = (t.parcelas || []).map(function (x) {
+      var parcela = { mes: x.mes, valor: V.lerDinheiro(x.texto) };
+      if (x.data) parcela.data = x.data;
+      return parcela;
+    });
     return p;
   }
 
   if (!navegador) { module.exports = { lerFormulario: lerFormulario }; return; }
 
-  var atual = null; // rascunho: { id, obra, parcelas: [{mes, texto}] }
+  var atual = null; // rascunho: { id, obra, datadas: [{mes, data, texto}], parcelas: [{mes, texto}] }
   var $ = function (id) { return document.getElementById(id); };
   var CAMPOS = NUMEROS.concat(TEXTOS);
 
@@ -26,7 +30,7 @@
   }
 
   function tela() {
-    var t = { id: atual.id, obraId: atual.obra.id, obra: atual.obra.nome, parcelas: atual.parcelas };
+    var t = { id: atual.id, obraId: atual.obra.id, obra: atual.obra.nome, parcelas: atual.datadas.concat(atual.parcelas) };
     CAMPOS.forEach(function (c) { t[c] = $("p-" + c).value; });
     return t;
   }
@@ -50,14 +54,14 @@
     return { p: p, erros: erros };
   }
 
-  function desenharParcelas() {
-    var lista = $("p-lista");
+  function desenharParcelas(id, itens) {
+    var lista = $(id);
     lista.innerHTML = "";
-    atual.parcelas.forEach(function (x, i) {
+    itens.forEach(function (x, i) {
       var linha = document.createElement("label");
       linha.className = "p-parcela";
       var nome = document.createElement("span");
-      nome.textContent = (i + 1) + "ª — " + x.mes.slice(5) + "/" + x.mes.slice(0, 4);
+      nome.textContent = (i + 1) + "ª — " + (x.data ? x.data.slice(8) + "/" : "") + x.mes.slice(5) + "/" + x.mes.slice(0, 4);
       var campo = document.createElement("input");
       campo.type = "text";
       campo.inputMode = "decimal";
@@ -69,21 +73,31 @@
     });
   }
 
+  function quantas(id) { return Math.max(0, Math.min(120, parseInt($(id).value, 10) || 0)); }
+
+  function gerarDatadas() {
+    var qtd = quantas("p-dqtd"), primeira = $("p-ddata").value, texto = $("p-dcada").value;
+    atual.datadas = qtd && /^\d{4}-\d{2}-\d{2}$/.test(primeira) ? V.gerarParcelasDatadas(qtd, 0, primeira).map(function (x) { return { mes: x.mes, data: x.data, texto: texto }; }) : [];
+    desenharParcelas("p-dlista", atual.datadas);
+    conferir();
+  }
+
   function gerar() {
-    var qtd = Math.min(120, parseInt($("p-qtd").value, 10) || 0), mes = $("p-mes").value, texto = $("p-cada").value;
+    var qtd = quantas("p-qtd"), mes = $("p-mes").value, texto = $("p-cada").value;
     atual.parcelas = qtd && /^\d{4}-\d{2}$/.test(mes) ? V.gerarParcelas(qtd, 0, mes).map(function (x) { return { mes: x.mes, texto: texto }; }) : [];
-    desenharParcelas();
+    desenharParcelas("p-lista", atual.parcelas);
     conferir();
   }
 
   function abrir(obra) {
     if (!obra) return;
     if (!atual || atual.obra.id !== obra.id) {
-      atual = { id: novoId(), obra: obra, parcelas: [] };
-      CAMPOS.concat(["qtd", "cada", "mes", "site"]).forEach(function (c) { $("p-" + c).value = ""; });
+      atual = { id: novoId(), obra: obra, datadas: [], parcelas: [] };
+      CAMPOS.concat(["dqtd", "dcada", "ddata", "qtd", "cada", "mes", "site"]).forEach(function (c) { $("p-" + c).value = ""; });
       $("p-corretor").value = localStorage.getItem("tmxCorretor") || "";
       $("p-fone").value = localStorage.getItem("tmxFone") || "";
-      desenharParcelas();
+      desenharParcelas("p-dlista", atual.datadas);
+      desenharParcelas("p-lista", atual.parcelas);
     }
     atual.obra = obra;
     $("p-empr").value = obra.nome;
@@ -141,7 +155,7 @@
   }
 
   function enviado(p) {
-    var texto = "Enviei uma proposta pelo sistema: " + p.obra + ", casa " + p.unidade + ", cliente " + p.cliente + ", " + V.formatarDinheiro(p.valor) + ". Corretor: " + p.corretor + ".";
+    var texto = "Enviei uma proposta pelo sistema: " + p.obra + ", " + p.unidade + ", cliente " + p.cliente + ", " + V.formatarDinheiro(p.valor) + ". Corretor: " + p.corretor + ".";
     $("p-w1").href = "https:" + "//wa.me/31987848187?text=" + encodeURIComponent(texto);
     $("p-w2").href = "https:" + "//wa.me/31999254275?text=" + encodeURIComponent(texto);
     $("p-form").style.display = "none";
@@ -153,8 +167,9 @@
   document.addEventListener("DOMContentLoaded", function () {
     $("modal-proposta").addEventListener("input", function (e) {
       if (!atual) return;
-      if (e.target.id === "p-qtd" || e.target.id === "p-cada" || e.target.id === "p-mes") gerar();
-      else if (e.target.id !== "p-unidade" && !e.target.closest("#p-lista")) conferir();
+      if (e.target.id === "p-dqtd" || e.target.id === "p-dcada" || e.target.id === "p-ddata") gerarDatadas();
+      else if (e.target.id === "p-qtd" || e.target.id === "p-cada" || e.target.id === "p-mes") gerar();
+      else if (e.target.id !== "p-unidade" && !e.target.closest("#p-lista, #p-dlista")) conferir();
     });
     $("p-unidade").addEventListener("change", casaEscolhida);
     $("p-enviar").addEventListener("click", enviar);

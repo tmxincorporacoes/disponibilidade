@@ -313,12 +313,20 @@ textarea{resize:vertical;min-height:80px;}
           <div class="modal-field"><label for="p-veiculoValor">Valor do veículo</label><input type="text" id="p-veiculoValor" inputmode="decimal"></div>
         </div>
 
-        <div class="p-grupo">Parcelas</div>
+        <div class="p-grupo">Parcelas a partir da assinatura do contrato</div>
+        <div class="p-dupla">
+          <div class="modal-field"><label for="p-dqtd">Quantas</label><input type="number" id="p-dqtd" min="0" max="120" inputmode="numeric"></div>
+          <div class="modal-field"><label for="p-dcada">Valor de cada (R$)</label><input type="text" id="p-dcada" inputmode="decimal"></div>
+        </div>
+        <div class="modal-field"><label for="p-ddata">Data da primeira</label><input type="date" id="p-ddata"></div>
+        <div id="p-dlista" style="margin-bottom:12px"></div>
+
+        <div class="p-grupo">Parcelas só depois do financiamento</div>
         <div class="p-dupla">
           <div class="modal-field"><label for="p-qtd">Quantas</label><input type="number" id="p-qtd" min="0" max="120" inputmode="numeric"></div>
           <div class="modal-field"><label for="p-cada">Valor de cada (R$)</label><input type="text" id="p-cada" inputmode="decimal"></div>
         </div>
-        <div class="modal-field"><label for="p-mes">Mês da primeira</label><input type="month" id="p-mes"></div>
+        <div class="modal-field"><label for="p-mes">Mês previsto da primeira</label><input type="month" id="p-mes"></div>
         <div id="p-lista" style="margin-bottom:12px"></div>
 
         <div class="p-grupo">Comissão e observações</div>

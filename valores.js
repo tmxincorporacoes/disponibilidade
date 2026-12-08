@@ -25,6 +25,23 @@ function gerarParcelas(qtd, valor, primeiroMes) {
   return lista;
 }
 
+/* Parcelas com dia certo: repetem o dia da primeira; em mês mais curto, vale o último dia. */
+function gerarParcelasDatadas(qtd, valor, primeiraData) {
+  var dia = Number(String(primeiraData).slice(8, 10));
+  return gerarParcelas(qtd, valor, primeiraData).map(function (x) {
+    x.data = x.mes + "-" + ("0" + Math.min(dia, diasDoMes(x.mes))).slice(-2);
+    return x;
+  });
+}
+
+function diasDoMes(mes) { return new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate(); }
+
+function dataDaParcelaOk(x) {
+  if (x.data === undefined) return true;
+  var dia = Number(String(x.data).slice(8, 10));
+  return /^\d{4}-\d{2}-\d{2}$/.test(x.data) && x.data.slice(0, 7) === x.mes && dia >= 1 && dia <= diasDoMes(x.mes);
+}
+
 var CAMPOS_SOMA = ["sinal", "financiamento", "avista", "veiculoValor"];
 
 function conferirSoma(p) {
@@ -42,7 +59,7 @@ function validarProposta(p) {
   Object.keys(nomes).forEach(function (c) { if (vazio(p[c])) erros.push("Informe " + nomes[c] + "."); });
   var numeros = CAMPOS_SOMA.concat(["valor", "avaliacao", "comissao"]);
   var parcelasOk = Array.isArray(p.parcelas) && p.parcelas.length <= 120 && p.parcelas.every(function (x) {
-    return x && /^\d{4}-(0[1-9]|1[0-2])$/.test(x.mes) && centavosOk(x.valor) && x.valor > 0;
+    return x && /^\d{4}-(0[1-9]|1[0-2])$/.test(x.mes) && centavosOk(x.valor) && x.valor > 0 && dataDaParcelaOk(x);
   });
   if (!numeros.every(function (c) { return centavosOk(p[c]); }) || !parcelasOk) {
     erros.push("Há um valor ou parcela que não foi entendido.");
@@ -95,6 +112,6 @@ function validarComprador(c) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { lerDinheiro: lerDinheiro, formatarDinheiro: formatarDinheiro, gerarParcelas: gerarParcelas, conferirSoma: conferirSoma,
+  module.exports = { lerDinheiro: lerDinheiro, formatarDinheiro: formatarDinheiro, gerarParcelas: gerarParcelas, gerarParcelasDatadas: gerarParcelasDatadas, conferirSoma: conferirSoma,
     validarProposta: validarProposta, proximaSituacao: proximaSituacao, cpfValido: cpfValido, validarComprador: validarComprador };
 }
