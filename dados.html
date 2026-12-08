@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Dados do comprador — TMX Incorporações</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;color:#1e293b;font-size:14px}
+header{background:#1e3a5f;color:#fff;padding:16px;text-align:center;font-weight:700}
+main{max-width:480px;margin:0 auto;padding:14px}
+fieldset{background:#fff;border:0;border-radius:12px;padding:16px;margin-bottom:12px}
+legend{font-weight:700;color:#1e3a5f;float:left;width:100%;margin-bottom:8px}
+label{display:block;clear:both;font-size:11px;font-weight:700;color:#64748b;margin:10px 0 3px;text-transform:uppercase}
+input,select{width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:16px}
+button{width:100%;padding:13px;border:0;border-radius:10px;font-weight:700;font-size:14px;background:#25d366;color:#fff;cursor:pointer}
+button.claro{background:#e2e8f0;color:#1e293b;margin-bottom:12px}
+button:disabled{opacity:.5}
+#erros{color:#b91c1c;font-size:13px;margin:8px 0}
+.feito{background:#dcfce7;border-radius:12px;padding:24px;text-align:center;font-weight:700}
+</style>
+</head>
+<body>
+<header>TMX Incorporações — Dados do comprador</header>
+<main id="tela">
+  <form id="form" novalidate>
+    <div id="compradores"></div>
+    <button type="button" class="claro" id="segundo">+ Adicionar segundo comprador</button>
+    <fieldset id="conta">
+      <legend>Conta do corretor (para a comissão)</legend>
+      <label for="cc-banco">Banco</label><input id="cc-banco" maxlength="60">
+      <label for="cc-agencia">Agência</label><input id="cc-agencia" maxlength="20">
+      <label for="cc-conta">Conta</label><input id="cc-conta" maxlength="30">
+      <label for="cc-titular">Nome do titular</label><input id="cc-titular" maxlength="120">
+    </fieldset>
+    <div id="erros" aria-live="polite"></div>
+    <button type="submit" id="enviar">Enviar dados</button>
+  </form>
+</main>
+<script src="config.js"></script>
+<script src="valores.js"></script>
+<script>
+(function () {
+  var CAMPOS = [["nome", "Nome completo"], ["sexo", "Sexo"], ["estadoCivil", "Estado civil"], ["rg", "RG (com órgão emissor)"], ["cpf", "CPF"],
+    ["endereco", "Endereço completo com CEP"], ["email", "E-mail"], ["fone", "Telefone"]];
+  var q = new URLSearchParams(location.search);
+  var quantos = 0;
+
+  function adicionar() {
+    var n = ++quantos, f = document.createElement("fieldset");
+    var html = "<legend>" + (n === 1 ? "Comprador" : "Segundo comprador") + "</legend>";
+    CAMPOS.forEach(function (c) {
+      var id = "c" + n + "-" + c[0];
+      html += '<label for="' + id + '">' + c[1] + "</label>";
+      if (c[0] === "sexo") html += '<select id="' + id + '"><option value="">Selecione...</option><option value="F">Feminino</option><option value="M">Masculino</option></select>';
+      else html += '<input id="' + id + '" maxlength="200"' + (c[0] === "cpf" ? ' inputmode="numeric"' : "") + (c[0] === "email" ? ' type="email"' : "") + ">";
+    });
+    f.innerHTML = html;
+    document.getElementById("compradores").appendChild(f);
+    if (n === 2) document.getElementById("segundo").style.display = "none";
+  }
+
+  var valor = function (id) { return document.getElementById(id).value.trim(); };
+
+  function concluir(texto) {
+    document.getElementById("tela").innerHTML = '<div class="feito"></div>';
+    document.querySelector(".feito").textContent = texto;
+  }
+
+  document.getElementById("segundo").onclick = adicionar;
+  adicionar();
+  if (!q.get("p") || !q.get("c")) concluir("Link incompleto. Peça um novo à TMX.");
+
+  var form = document.getElementById("form");
+  if (form) form.onsubmit = function (e) {
+    e.preventDefault();
+    var compradores = [], erros = [], saida = document.getElementById("erros"), botao = document.getElementById("enviar");
+    for (var n = 1; n <= quantos; n++) {
+      var c = {};
+      CAMPOS.forEach(function (k) { c[k[0]] = valor("c" + n + "-" + k[0]); });
+      compradores.push(c);
+      erros = erros.concat(validarComprador(c));
+    }
+    var conta = { banco: valor("cc-banco"), agencia: valor("cc-agencia"), conta: valor("cc-conta"), titular: valor("cc-titular") };
+    saida.textContent = erros.join(" ");
+    if (erros.length) return;
+    botao.disabled = true;
+    fetch(window.TMX_ENVIO_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ tipo: "dados", id: q.get("p"), chave: q.get("c"), compradores: compradores, contaCorretor: conta }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (r.ok) concluir("Dados recebidos ✓ A TMX vai preparar o contrato.");
+        else { saida.textContent = r.erro; botao.disabled = false; }
+      })
+      .catch(function () { saida.textContent = "Sem conexão ou serviço fora do ar. Seus dados continuam aqui; tente de novo."; botao.disabled = false; });
+  };
+})();
+</script>
+</body>
+</html>

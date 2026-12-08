@@ -270,29 +270,73 @@ textarea{resize:vertical;min-height:80px;}
 </div>
 
 <!-- MODAL PROPOSTA -->
-<div class="modal-bg" id="modal-proposta" onclick="fecharModal()">
-  <div class="modal" onclick="event.stopPropagation()">
+<style>
+.p-grupo{font-size:12px;font-weight:700;color:#1e3a5f;border-top:1px solid #e2e8f0;padding-top:12px;margin:4px 0 10px}
+.p-dupla{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.p-parcela{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;margin-bottom:6px;font-size:13px}
+.p-parcela input{padding:7px 10px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;width:100%}
+.p-soma{font-size:13px;font-weight:600;padding:10px 12px;border-radius:8px;background:#f1f5f9;color:#475569}
+.p-soma.ok{background:#dcfce7;color:#166534}
+.p-soma.erro{background:#fef3c7;color:#92400e}
+.p-erros{font-size:12px;color:#b91c1c}
+#modal-proposta .modal-field input,#modal-proposta .modal-field select,#modal-proposta .modal-field textarea{font-size:16px;min-width:0}
+#p-enviar:disabled{opacity:.45;cursor:not-allowed}
+.p-botao{display:block;width:100%;text-align:center;padding:13px;border-radius:10px;border:0;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;background:#25d366;color:#fff;margin-top:8px}
+</style>
+<div class="modal-bg" id="modal-proposta">
+  <div class="modal" role="dialog" aria-label="Enviar proposta">
     <div class="modal-head">
       <h3>&#128203; Enviar Proposta</h3>
-      <button class="modal-close" onclick="fecharModal()">&#10005;</button>
+      <button class="modal-close" onclick="fecharModal()" aria-label="Fechar">&#10005;</button>
     </div>
     <div class="modal-body">
-      <div class="modal-field"><label>Empreendimento</label><input type="text" id="p-empr" readonly style="background:#f1f5f9;color:#64748b"></div>
-      <div class="modal-field"><label>Seu nome (Corretor)</label><input type="text" id="p-corretor" placeholder="Ex: João Silva"></div>
-      <div class="modal-field"><label>Nome do cliente</label><input type="text" id="p-cliente" placeholder="Ex: Maria Oliveira"></div>
-      <div class="modal-field"><label>Unidade de interesse</label><select id="p-unidade"><option value="">Selecione a unidade...</option></select></div>
-      <div style="height:1px;background:#e2e8f0;margin:4px 0 14px"></div>
-      <div class="modal-field"><label>Valor proposto (R$)</label><input type="text" id="p-valor" placeholder="Ex: R$ 215.000"></div>
-      <div class="modal-field"><label>Valor de avaliação (R$)</label><input type="text" id="p-avaliacao" placeholder="Ex: R$ 228.000"></div>
-      <div class="modal-field"><label>Financiamento (R$)</label><input type="text" id="p-financiamento" placeholder="Ex: R$ 181.866"></div>
-      <div class="modal-field"><label>Sinal (R$)</label><input type="text" id="p-sinal" placeholder="Ex: R$ 5.000"></div>
-      <div class="modal-field"><label>Forma de pagamento</label><textarea id="p-parcelas" placeholder="Descreva as parcelas com datas e valores. Ex:&#10;05/07/26: R$ 1.000&#10;05/08/26: R$ 1.000&#10;R$ 4.144 em 10x R$ 413 com 1ª para 05/09/26"></textarea></div>
-      <div class="modal-field"><label>Observações</label><textarea id="p-obs" placeholder="Informações adicionais, comissão, condições especiais..."></textarea></div>
+      <div id="p-form">
+        <div class="modal-field"><label for="p-empr">Empreendimento</label><input type="text" id="p-empr" readonly style="background:#f1f5f9;color:#64748b"></div>
+        <div class="modal-field"><label for="p-unidade">Casa</label><select id="p-unidade"></select></div>
+        <div class="p-dupla">
+          <div class="modal-field"><label for="p-corretor">Seu nome</label><input type="text" id="p-corretor" maxlength="80"></div>
+          <div class="modal-field"><label for="p-fone">Seu WhatsApp</label><input type="tel" id="p-fone" maxlength="30"></div>
+        </div>
+        <div class="modal-field"><label for="p-cliente">Nome do cliente</label><input type="text" id="p-cliente" maxlength="120"></div>
+        <div class="modal-field"><label for="p-valor">Valor proposto (R$)</label><input type="text" id="p-valor" inputmode="decimal"></div>
+
+        <div class="p-grupo">Como o cliente vai pagar</div>
+        <div class="p-dupla">
+          <div class="modal-field"><label for="p-sinal">Sinal (R$)</label><input type="text" id="p-sinal" inputmode="decimal"></div>
+          <div class="modal-field"><label for="p-sinalData">Data do sinal</label><input type="date" id="p-sinalData"></div>
+        </div>
+        <div class="modal-field"><label for="p-financiamento">Financiamento + FGTS + recursos próprios (R$)</label><input type="text" id="p-financiamento" inputmode="decimal"></div>
+        <div class="modal-field"><label for="p-avaliacao">Avaliação que a casa precisa alcançar (R$)</label><input type="text" id="p-avaliacao" inputmode="decimal"></div>
+        <div class="modal-field"><label for="p-avista">À vista na assinatura do financiamento (R$)</label><input type="text" id="p-avista" inputmode="decimal"></div>
+        <div class="p-dupla">
+          <div class="modal-field"><label for="p-veiculoDesc">Veículo (se houver)</label><input type="text" id="p-veiculoDesc" maxlength="200" placeholder="Modelo, ano, placa"></div>
+          <div class="modal-field"><label for="p-veiculoValor">Valor do veículo</label><input type="text" id="p-veiculoValor" inputmode="decimal"></div>
+        </div>
+
+        <div class="p-grupo">Parcelas</div>
+        <div class="p-dupla">
+          <div class="modal-field"><label for="p-qtd">Quantas</label><input type="number" id="p-qtd" min="0" max="120" inputmode="numeric"></div>
+          <div class="modal-field"><label for="p-cada">Valor de cada (R$)</label><input type="text" id="p-cada" inputmode="decimal"></div>
+        </div>
+        <div class="modal-field"><label for="p-mes">Mês da primeira</label><input type="month" id="p-mes"></div>
+        <div id="p-lista" style="margin-bottom:12px"></div>
+
+        <div class="p-grupo">Comissão e observações</div>
+        <div class="modal-field"><label for="p-comissao">Comissão (paga pela construtora, fora da soma)</label><input type="text" id="p-comissao" inputmode="decimal"></div>
+        <div class="modal-field"><label for="p-obs">Observações</label><textarea id="p-obs" maxlength="1500"></textarea></div>
+        <input type="text" id="p-site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+      </div>
+      <div id="p-enviado" style="display:none;text-align:center">
+        <p style="font-size:15px;font-weight:700;margin-bottom:8px">Proposta enviada ✓</p>
+        <p style="font-size:13px;color:#64748b">A TMX vai responder pelo seu WhatsApp. Se quiser, avise agora:</p>
+        <a id="p-w1" class="p-botao" target="_blank" rel="noopener">Avisar Tompson</a>
+        <a id="p-w2" class="p-botao" target="_blank" rel="noopener">Avisar Matheus</a>
+      </div>
     </div>
-    <div class="modal-footer">
-      <div class="modal-footer-label">&#128242; Enviar proposta via WhatsApp para:</div>
-      <button class="btn-whats-pessoa btn-w1" onclick="enviarWhats('31987848187','Tompson')">&#128242; Tompson</button>
-      <button class="btn-whats-pessoa btn-w2" onclick="enviarWhats('31999254275','Matheus')">&#128242; Matheus</button>
+    <div class="modal-footer" id="p-rodape">
+      <div class="p-soma" id="p-soma"></div>
+      <div class="p-erros" id="p-erros" aria-live="polite"></div>
+      <button type="button" class="p-botao" id="p-enviar">Enviar proposta</button>
     </div>
   </div>
 </div>
@@ -371,6 +415,9 @@ textarea{resize:vertical;min-height:80px;}
   </div>
 </div>
 
+<script src="config.js"></script>
+<script src="valores.js"></script>
+<script src="proposta.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
 import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
@@ -494,47 +541,8 @@ window.fecharLightbox=function(){
 };
 
 // MODAL PROPOSTA
-window.abrirProposta=function(nomeObra){
-  document.getElementById('p-empr').value=nomeObra;
-  ['p-corretor','p-cliente','p-avaliacao','p-valor','p-financiamento','p-sinal','p-parcelas','p-obs'].forEach(function(id){document.getElementById(id).value='';});
-  // Populate available units
-  var sel=document.getElementById('p-unidade');
-  sel.innerHTML='<option value="">Selecione a unidade...</option>';
-  var o=obras.find(function(o){return o.nome===nomeObra;});
-  if(o){o.unidades.filter(function(u){return u.s==="disp";}).forEach(function(u){var opt=document.createElement('option');opt.value=u.n;opt.textContent=u.n+(u.v?(' — R$ '+Number(u.v).toLocaleString('pt-BR')):(''));sel.appendChild(opt);});}
-  document.getElementById('modal-proposta').classList.add('open');
-  document.body.style.overflow='hidden';
-};
-window.fecharModal=function(){
-  document.getElementById('modal-proposta').classList.remove('open');
-  document.body.style.overflow='';
-};
-window.enviarWhats=function(numero,nome){
-  var empr=document.getElementById('p-empr').value;
-  var unidade=document.getElementById('p-unidade').value;
-  var corretor=document.getElementById('p-corretor').value;
-  var cliente=document.getElementById('p-cliente').value;
-  var valor=document.getElementById('p-valor').value;
-  var avaliacao=document.getElementById('p-avaliacao').value;
-  var financiamento=document.getElementById('p-financiamento').value;
-  var sinal=document.getElementById('p-sinal').value;
-  var parcelas=document.getElementById('p-parcelas').value;
-  var obs=document.getElementById('p-obs').value;
-  var msg='📋 *PROPOSTA DE COMPRA — TMX Incorporações*\n\n'
-    +'🏘️ *Empreendimento:* '+empr+'\n'
-    +'🏠 *Unidade:* '+(unidade||'Não informada')+'\n'
-    +'👤 *Corretor:* '+(corretor||'Não informado')+'\n'
-    +'👥 *Cliente:* '+(cliente||'Não informado')+'\n\n'
-    +'💰 *VALORES*\n'
-    +(valor?'🏷️ Valor proposto: '+valor+'\n':'')
-    +(avaliacao?'📊 Avaliação: '+avaliacao+'\n':'')
-    +(financiamento?'🏦 Financiamento: '+financiamento+'\n':'')
-    +(sinal?'✍️ Sinal: '+sinal+'\n':'')
-    +(parcelas?'\n💳 *Forma de pagamento:*\n'+parcelas+'\n':'')
-    +(obs?'\n📝 *Observações:*\n'+obs+'\n':'')
-    +'\n_Enviado pelo sistema de disponibilidade TMX_';
-  window.open('https://wa.me/'+numero+'?text='+encodeURIComponent(msg),'_blank');
-};
+window.abrirProposta=function(nomeObra){window.Proposta.abrir(obras.find(function(o){return o.nome===nomeObra;}));};
+window.fecharModal=function(){window.Proposta.fechar();};
 
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){fecharLightbox();fecharModal();}
